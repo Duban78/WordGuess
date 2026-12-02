@@ -77,7 +77,7 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
             }
         }
 
-        // Espacio fijo para los avisos ("Not enough letters", "Not in word list"...)
+        // Espacio fijo para los avisos ("Faltan letras", "No está en la lista"...)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -168,16 +168,16 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
             onDismissRequest = { },
             title = {
                 Text(
-                    text = if (estado.gano) Textos.tituloGanaste()
-                    else Textos.tituloPerdiste(),
+                    text = if (estado.gano) Textos.tituloGanaste(estado.idioma)
+                    else Textos.tituloPerdiste(estado.idioma),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Column {
-                    Text(Textos.laPalabraEra(estado.secreta))
+                    Text(Textos.laPalabraEra(estado.idioma, estado.secreta))
                     if (estado.gano) {
-                        Text(Textos.resueltaEn(estado.intentos.size))
+                        Text(Textos.resueltaEn(estado.idioma, estado.intentos.size))
                     }
                     // Significado de la palabra (si tiene)
                     val significado = Significados.de(estado.secreta, estado.idioma)
@@ -189,12 +189,12 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.nuevaPartida() }) {
-                    Text(Textos.jugarOtra())
+                    Text(Textos.jugarOtra(estado.idioma))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pantalla.value = Pantalla.ESTADISTICAS }) {
-                    Text(Textos.verEstadisticas())
+                    Text(Textos.verEstadisticas(estado.idioma))
                 }
             }
         )
