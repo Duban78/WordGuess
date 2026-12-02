@@ -19,12 +19,13 @@ class RepositorioEstadisticas(context: Context) {
             victorias = prefs.getInt("victorias", 0),
             rachaActual = prefs.getInt("racha_actual", 0),
             mejorRacha = prefs.getInt("mejor_racha", 0),
-            distribucion = List(6) { guardada.getOrElse(it) { 0 } }
+            distribucion = List(6) { guardada.getOrElse(it) { 0 } },
+            mejorPuntaje = prefs.getInt("mejor_puntaje", 0)
         )
     }
 
-    fun registrarPartida(gano: Boolean, intentos: Int) {
-        guardar(leer().conPartida(gano, intentos))
+    fun registrarPartida(gano: Boolean, intentos: Int, puntos: Int) {
+        guardar(leer().conPartida(gano, intentos, puntos))
     }
 
     fun borrar() {
@@ -37,6 +38,7 @@ class RepositorioEstadisticas(context: Context) {
             .putInt("victorias", e.victorias)
             .putInt("racha_actual", e.rachaActual)
             .putInt("mejor_racha", e.mejorRacha)
+            .putInt("mejor_puntaje", e.mejorPuntaje)
             .putString("distribucion", e.distribucion.joinToString(","))
             .apply()
     }
