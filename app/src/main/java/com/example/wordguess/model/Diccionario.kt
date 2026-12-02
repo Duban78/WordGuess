@@ -89,7 +89,7 @@ object Diccionario {
     fun palabras(idioma: Idioma): List<String> =
         if (idioma == Idioma.ES) espanol else ingles
 
-    fun palabraAleatoria(idioma: Idioma): String = palabras(idioma).random()
+    fun palabraAleatoria(idioma: Idioma): String = Significados.palabras(idioma).random()
 
     fun esValida(palabra: String, idioma: Idioma): Boolean =
         palabra in (if (idioma == Idioma.ES) validasEs else validasEn)

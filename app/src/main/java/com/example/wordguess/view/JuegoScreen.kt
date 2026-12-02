@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wordguess.Estado
 import com.example.wordguess.Pantalla
 import com.example.wordguess.model.LONGITUD_PALABRA
+import com.example.wordguess.model.Significados
 import com.example.wordguess.model.Textos
 import com.example.wordguess.viewmodel.JuegoViewModel
 
@@ -58,8 +59,9 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
         ) {
             Spacer(modifier = Modifier.size(48.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // Si la partida terminó muestra los intentos usados; si no, el intento en el que va
                 Text(
-                    text = "attempt ${minOf(estado.intentos.size + 1, estado.maxIntentos)}/${estado.maxIntentos}",
+                    text = "attempt ${if (estado.terminada) estado.intentos.size else estado.intentos.size + 1}/${estado.maxIntentos}",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF111111)
@@ -75,7 +77,7 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
             }
         }
 
-        // Espacio fijo para los avisos ("Faltan letras", "No está en la lista"...)
+        // Espacio fijo para los avisos ("Not enough letters", "Not in word list"...)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -166,27 +168,33 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
             onDismissRequest = { },
             title = {
                 Text(
-                    text = if (estado.gano) Textos.tituloGanaste(estado.idioma)
-                    else Textos.tituloPerdiste(estado.idioma),
+                    text = if (estado.gano) Textos.tituloGanaste()
+                    else Textos.tituloPerdiste(),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Column {
-                    Text(Textos.laPalabraEra(estado.idioma, estado.secreta))
+                    Text(Textos.laPalabraEra(estado.secreta))
                     if (estado.gano) {
-                        Text(Textos.resueltaEn(estado.idioma, estado.intentos.size))
+                        Text(Textos.resueltaEn(estado.intentos.size))
+                    }
+                    // Significado de la palabra (si tiene)
+                    val significado = Significados.de(estado.secreta, estado.idioma)
+                    if (significado.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(Textos.significado(significado))
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.nuevaPartida() }) {
-                    Text(Textos.jugarOtra(estado.idioma))
+                    Text(Textos.jugarOtra())
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pantalla.value = Pantalla.ESTADISTICAS }) {
-                    Text(Textos.verEstadisticas(estado.idioma))
+                    Text(Textos.verEstadisticas())
                 }
             }
         )
