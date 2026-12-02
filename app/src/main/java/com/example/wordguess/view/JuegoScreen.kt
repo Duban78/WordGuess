@@ -2,6 +2,7 @@ package com.example.wordguess.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,30 +13,40 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wordguess.Estado
 import com.example.wordguess.Pantalla
+import com.example.wordguess.model.LONGITUD_PALABRA
+import com.example.wordguess.model.Textos
 import com.example.wordguess.viewmodel.JuegoViewModel
+
+private val filasTeclado = listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
 
 @Composable
 fun JuegoScreen(pantalla: MutableState<Pantalla>) {
-    val viewModel = remember { JuegoViewModel() }
+    val viewModel: JuegoViewModel = viewModel()
+    val estado by viewModel.estado.collectAsState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.White)
-            .systemBarsPadding()   // evita que quede debajo de la barra de estado
+            .systemBarsPadding()   // evita que quede debajo de las barras del sistema
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -47,32 +58,50 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
         ) {
             Spacer(modifier = Modifier.size(48.dp))
             Text(
-                text = "attempt ${viewModel.intentoActual}/${viewModel.maxIntentos}",
+                text = "attempt ${minOf(estado.intentos.size + 1, estado.maxIntentos)}/${estado.maxIntentos}",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = Color(0xFF111111)
             )
             IconButton(onClick = { pantalla.value = Pantalla.HOME }) {
-                Text("✕", fontSize = 20.sp, color = Color.Black)
+                Text("✕", fontSize = 20.sp, color = Color(0xFF111111))
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        // Espacio fijo para los avisos ("Faltan letras", "No está en la lista"...)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            estado.mensaje?.let { texto ->
+                Text(
+                    text = texto,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(Color(0xFF111111), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
+        }
 
-        // Cuadrícula 6x5
+        // Cuadrícula de intentos x 5 letras
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 280.dp),
+                .widthIn(max = 260.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            for (fila in 0 until viewModel.maxIntentos) {
+            for (fila in 0 until estado.maxIntentos) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    for (columna in 0 until viewModel.longitudPalabra) {
-                        val celda = viewModel.letraEn(fila, columna)
+                    for (columna in 0 until LONGITUD_PALABRA) {
+                        val celda = estado.celda(fila, columna)
                         Ficha(
                             letra = celda.letra,
                             estado = celda.estado,
@@ -86,8 +115,8 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
         // Empuja el teclado hacia abajo
         Spacer(modifier = Modifier.weight(1f))
 
-        // Teclado QWERTY (por ahora las teclas no hacen nada)
-        for ((indice, fila) in viewModel.filasTeclado.withIndex()) {
+        // Teclado QWERTY
+        for ((indice, fila) in filasTeclado.withIndex()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -96,21 +125,63 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
             ) {
                 if (indice == 1) Spacer(modifier = Modifier.weight(0.5f))
                 if (indice == 2) {
-                    Tecla("ENTER", Estado.VACIA, onClick = { }, modifier = Modifier.weight(1.5f))
+                    Tecla(
+                        texto = "ENTER",
+                        estado = Estado.VACIA,
+                        onClick = { viewModel.enviar() },
+                        modifier = Modifier.weight(1.5f)
+                    )
                 }
                 for (letra in fila) {
                     Tecla(
                         texto = letra.toString(),
-                        estado = viewModel.estadoTecla(letra),
-                        onClick = { },
+                        estado = estado.estadoTeclas[letra] ?: Estado.VACIA,
+                        onClick = { viewModel.escribirLetra(letra) },
                         modifier = Modifier.weight(1f)
                     )
                 }
                 if (indice == 2) {
-                    Tecla("←", Estado.VACIA, onClick = { }, modifier = Modifier.weight(1.5f))
+                    Tecla(
+                        texto = "←",
+                        estado = Estado.VACIA,
+                        onClick = { viewModel.borrar() },
+                        modifier = Modifier.weight(1.5f)
+                    )
                 }
                 if (indice == 1) Spacer(modifier = Modifier.weight(0.5f))
             }
         }
+    }
+
+    // Resultado al terminar la partida
+    if (estado.terminada) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = {
+                Text(
+                    text = if (estado.gano) Textos.tituloGanaste(estado.idioma)
+                    else Textos.tituloPerdiste(estado.idioma),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column {
+                    Text(Textos.laPalabraEra(estado.idioma, estado.secreta))
+                    if (estado.gano) {
+                        Text(Textos.resueltaEn(estado.idioma, estado.intentos.size))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.nuevaPartida() }) {
+                    Text(Textos.jugarOtra(estado.idioma))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pantalla.value = Pantalla.ESTADISTICAS }) {
+                    Text(Textos.verEstadisticas(estado.idioma))
+                }
+            }
+        )
     }
 }

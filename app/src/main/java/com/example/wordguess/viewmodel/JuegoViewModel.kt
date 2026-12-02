@@ -1,54 +1,53 @@
 package com.example.wordguess.viewmodel
 
-import com.example.wordguess.Estado
-import com.example.wordguess.model.LetraEvaluada
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import com.example.wordguess.data.RepositorioAjustes
+import com.example.wordguess.data.RepositorioEstadisticas
+import com.example.wordguess.model.Diccionario
+import com.example.wordguess.model.EstadoJuego
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-class JuegoViewModel {
+class JuegoViewModel(application: Application) : AndroidViewModel(application) {
 
-    val maxIntentos = 6
-    val longitudPalabra = 5
+    private val repoEstadisticas = RepositorioEstadisticas(application)
+    private val repoAjustes = RepositorioAjustes(application)
 
-    // Filas del teclado QWERTY
-    val filasTeclado = listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
+    private val _estado = MutableStateFlow(crearPartida())
+    val estado: StateFlow<EstadoJuego> = _estado.asStateFlow()
 
-    // DATOS DE PRUEBA para el avance (palabra secreta de ejemplo: SHAPE).
-    // Más adelante se reemplazan por la lógica real del juego.
-    val intentos: List<List<LetraEvaluada>> = listOf(
-        listOf(
-            LetraEvaluada('C', Estado.AUSENTE),
-            LetraEvaluada('R', Estado.AUSENTE),
-            LetraEvaluada('A', Estado.CORRECTA),
-            LetraEvaluada('N', Estado.AUSENTE),
-            LetraEvaluada('E', Estado.CORRECTA)
-        ),
-        listOf(
-            LetraEvaluada('C', Estado.AUSENTE),
-            LetraEvaluada('H', Estado.CORRECTA),
-            LetraEvaluada('A', Estado.CORRECTA),
-            LetraEvaluada('S', Estado.PRESENTE),
-            LetraEvaluada('E', Estado.CORRECTA)
+    // Empieza una partida con la dificultad y el idioma guardados
+    private fun crearPartida(): EstadoJuego {
+        val ajustes = repoAjustes.leer()
+        return EstadoJuego(
+            secreta = Diccionario.palabraAleatoria(ajustes.idioma),
+            maxIntentos = ajustes.dificultad.intentos,
+            idioma = ajustes.idioma
         )
-    )
+    }
 
-    // Número del intento que se está jugando (3 si ya hay 2 hechos)
-    val intentoActual: Int
-        get() = intentos.size + 1
+    fun nuevaPartida() {
+        _estado.value = crearPartida()
+    }
 
-    // Letra y color de una celda del tablero (fila y columna empiezan en 0)
-    fun letraEn(fila: Int, columna: Int): LetraEvaluada =
-        intentos.getOrNull(fila)?.getOrNull(columna)
-            ?: LetraEvaluada(' ', Estado.VACIA)
+    fun escribirLetra(letra: Char) {
+        _estado.value = _estado.value.escribir(letra)
+    }
 
-    // Color de una tecla según lo que ya se probó: verde > amarillo > gris
-    fun estadoTecla(letra: Char): Estado {
-        val estados = intentos.flatten()
-            .filter { it.letra == letra }
-            .map { it.estado }
-        return when {
-            Estado.CORRECTA in estados -> Estado.CORRECTA
-            Estado.PRESENTE in estados -> Estado.PRESENTE
-            Estado.AUSENTE in estados -> Estado.AUSENTE
-            else -> Estado.VACIA
+    fun borrar() {
+        _estado.value = _estado.value.borrar()
+    }
+
+    fun enviar() {
+        val antes = _estado.value
+        val despues = antes.enviar()
+        _estado.value = despues
+
+        // Si esta jugada terminó la partida, se guardan las estadísticas (una sola vez)
+        if (despues.terminada && !antes.terminada) {
+            repoEstadisticas.registrarPartida(despues.gano, despues.intentos.size)
         }
     }
 }
