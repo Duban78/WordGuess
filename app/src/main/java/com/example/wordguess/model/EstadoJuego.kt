@@ -14,6 +14,7 @@ data class EstadoJuego(
     val actual: String = "",                                   // lo que se está escribiendo
     val terminada: Boolean = false,
     val gano: Boolean = false,
+    val puntos: Int = 0,                                       // puntaje de la partida
     val mensaje: String? = null,                               // aviso temporal para el jugador
     val estadoTeclas: Map<Char, Estado> = emptyMap()           // color de cada tecla
 ) {
@@ -46,15 +47,31 @@ data class EstadoJuego(
         val evaluado = Evaluador.evaluar(actual, secreta)
         val nuevosIntentos = intentos + listOf(evaluado)
         val acerto = actual == secreta
+        val puntosGanados = calcularPuntos(evaluado)
 
         return copy(
             intentos = nuevosIntentos,
             actual = "",
             terminada = acerto || nuevosIntentos.size >= maxIntentos,
             gano = acerto,
+            puntos = puntos + puntosGanados,
             mensaje = null,
             estadoTeclas = actualizarTeclas(evaluado)
         )
+    }
+
+    // Puntos de un intento: verde +200, amarilla +100, gris -10
+    private fun calcularPuntos(evaluado: List<LetraEvaluada>): Int {
+        var total = 0
+        for (letra in evaluado) {
+            total += when (letra.estado) {
+                Estado.CORRECTA -> 200
+                Estado.PRESENTE -> 100
+                Estado.AUSENTE -> -10
+                Estado.VACIA -> 0
+            }
+        }
+        return total
     }
 
     // Cada tecla guarda su mejor color: verde > amarillo > gris
