@@ -47,7 +47,7 @@ class JuegoViewModel(application: Application) : AndroidViewModel(application) {
 
         // Si esta jugada terminó la partida, se guardan las estadísticas (una sola vez)
         if (despues.terminada && !antes.terminada) {
-            repoEstadisticas.registrarPartida(despues.gano, despues.intentos.size)
+            repoEstadisticas.registrarPartida(despues.gano, despues.intentos.size, despues.puntos)
         }
     }
 }
