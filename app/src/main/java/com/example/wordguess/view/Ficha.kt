@@ -1,5 +1,7 @@
 package com.example.wordguess.view
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,22 +26,33 @@ fun colorDeEstado(estado: Estado): Color = when (estado) {
     Estado.VACIA -> Color.White
 }
 
-// Un cuadro de la cuadrícula 6x5
+// Un cuadro de la cuadrícula. El color cambia con una pequeña animación.
 @Composable
 fun Ficha(letra: Char, estado: Estado, modifier: Modifier = Modifier) {
     val vacia = estado == Estado.VACIA
-    val forma = RoundedCornerShape(4.dp)
+    val forma = RoundedCornerShape(6.dp)
+
+    val fondo by animateColorAsState(
+        targetValue = colorDeEstado(estado),
+        animationSpec = tween(durationMillis = 400),
+        label = "fondoFicha"
+    )
+    val borde = when {
+        !vacia -> fondo
+        letra != ' ' -> Color(0xFF878A8C)   // ya tiene letra escrita
+        else -> Color(0xFFD3D6DA)           // casilla vacía
+    }
 
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .background(colorDeEstado(estado), forma)
-            .border(2.dp, if (vacia) Color(0xFFD3D6DA) else colorDeEstado(estado), forma),
+            .background(fondo, forma)
+            .border(2.dp, borde, forma),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = if (letra == ' ') "" else letra.toString(),
-            color = if (vacia) Color.Black else Color.White,
+            color = if (vacia) Color(0xFF111111) else Color.White,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
         )
