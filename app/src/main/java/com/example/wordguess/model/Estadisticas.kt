@@ -15,9 +15,9 @@ data class Estadisticas(
     // Logros: se calculan con los datos guardados
     val logros: List<Logro>
         get() = listOf(
-            Logro("Calentando", "Gana 2 partidas seguidas", mejorRacha >= 2),
-            Logro("En racha", "Gana 3 partidas seguidas", mejorRacha >= 3),
-            Logro("Buen puntaje", "Consigue 1500 puntos en una partida", mejorPuntaje >= 1500),
-            Logro("Maestro de puntos", "Consigue 2500 puntos en una partida", mejorPuntaje >= 2500)
+            Logro("Warming up", "Win 2 games in a row", mejorRacha >= 2),
+            Logro("On a roll", "Win 3 games in a row", mejorRacha >= 3),
+            Logro("Nice score", "Score 1500 points in one game", mejorPuntaje >= 1500),
+            Logro("Score master", "Score 2500 points in one game", mejorPuntaje >= 2500)
         )
 }
