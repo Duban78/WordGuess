@@ -50,19 +50,26 @@ fun JuegoScreen(pantalla: MutableState<Pantalla>) {
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Barra superior: intento actual y botón X para volver al inicio
+        // Barra superior: intento actual, puntaje y botón X para volver al inicio
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Spacer(modifier = Modifier.size(48.dp))
-            Text(
-                text = "attempt ${minOf(estado.intentos.size + 1, estado.maxIntentos)}/${estado.maxIntentos}",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF111111)
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "attempt ${minOf(estado.intentos.size + 1, estado.maxIntentos)}/${estado.maxIntentos}",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF111111)
+                )
+                Text(
+                    text = "score: ${estado.puntos}",
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
+            }
             IconButton(onClick = { pantalla.value = Pantalla.HOME }) {
                 Text("✕", fontSize = 20.sp, color = Color(0xFF111111))
             }
