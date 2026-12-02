@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wordguess.Estado
 import com.example.wordguess.Pantalla
+import com.example.wordguess.model.Logro
 import com.example.wordguess.viewmodel.EstadisticasViewModel
 
 @Composable
@@ -44,6 +48,13 @@ fun EstadisticasScreen(pantalla: MutableState<Pantalla>) {
     val datos by viewModel.estadisticas.collectAsState()
     var confirmarReinicio by remember { mutableStateOf(false) }
     val maximo = datos.distribucion.maxOrNull() ?: 0
+
+    // Cuántos logros lleva desbloqueados
+    val logros = datos.logros
+    var desbloqueados = 0
+    for (logro in logros) {
+        if (logro.desbloqueado) desbloqueados++
+    }
 
     // Al abrir la pantalla se leen los datos más recientes
     LaunchedEffect(Unit) { viewModel.recargar() }
@@ -85,15 +96,30 @@ fun EstadisticasScreen(pantalla: MutableState<Pantalla>) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Distribución de intentos con barras
-        Text("guess distribution", fontSize = 14.sp, color = Color.Gray)
-        Spacer(modifier = Modifier.height(8.dp))
-        for ((indice, cantidad) in datos.distribucion.withIndex()) {
-            FilaDistribucion(numero = indice + 1, cantidad = cantidad, maximo = maximo)
-        }
+        // Zona que se puede deslizar: distribución de intentos y logros
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text("guess distribution", fontSize = 14.sp, color = Color.Gray)
+            Spacer(modifier = Modifier.height(8.dp))
+            for ((indice, cantidad) in datos.distribucion.withIndex()) {
+                FilaDistribucion(numero = indice + 1, cantidad = cantidad, maximo = maximo)
+            }
 
-        // Empuja los botones hacia abajo
-        Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "achievements  $desbloqueados/${logros.size}",
+                fontSize = 14.sp,
+                color = Color.Gray
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            for (logro in logros) {
+                FilaLogro(logro)
+            }
+        }
 
         TextButton(
             onClick = { confirmarReinicio = true },
@@ -160,5 +186,35 @@ private fun FilaDistribucion(numero: Int, cantidad: Int, maximo: Int) {
             textAlign = TextAlign.End,
             modifier = Modifier.width(32.dp)
         )
+    }
+}
+
+// Una fila de logro: cuadro verde con ✓ si está desbloqueado, gris si no
+@Composable
+private fun FilaLogro(logro: Logro) {
+    val colorCuadro = if (logro.desbloqueado) colorDeEstado(Estado.CORRECTA) else Color(0xFFD3D6DA)
+    val colorNombre = if (logro.desbloqueado) Color(0xFF111111) else Color(0xFF9A9A9A)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .background(colorCuadro, RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (logro.desbloqueado) {
+                Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            Text(logro.nombre, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colorNombre)
+            Text(logro.descripcion, fontSize = 12.sp, color = Color.Gray)
+        }
     }
 }
